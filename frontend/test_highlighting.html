@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misinformation Highlighting Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .test-content {
+            background-color: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .controls {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #e3f2fd;
+            border-radius: 8px;
+        }
+        button {
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #1976d2;
+        }
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        .high-confidence { background-color: rgba(255, 87, 87, 0.5); }
+        .medium-confidence { background-color: rgba(255, 152, 0, 0.5); }
+        .low-confidence { background-color: rgba(255, 235, 59, 0.5); }
+        .verified { background-color: rgba(76, 175, 80, 0.5); }
+    </style>
+</head>
+<body>
+    <h1>Truth Guardian - Misinformation Highlighting Test</h1>
+    
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-color high-confidence"></div>
+            <span>High Confidence Misinformation (Red)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color medium-confidence"></div>
+            <span>Medium Confidence Issues (Orange)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color low-confidence"></div>
+            <span>Low Confidence/Uncertain (Yellow)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color verified"></div>
+            <span>Verified/Accurate (Green)</span>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button onclick="testHighlighting()">Test Misinformation Highlighting</button>
+        <button onclick="clearHighlights()">Clear Highlights</button>
+        <button onclick="testLegacyHighlighting()">Test Legacy Highlighting</button>
+    </div>
+
+    <div class="test-content" id="testContent">
+        <h3>Sample Content for Testing</h3>
+        <p>Vaccines cause autism and have been proven dangerous by multiple studies. The earth is flat according to recent scientific discoveries. COVID-19 vaccines contain microchips for tracking purposes.</p>
+        <p>Regular exercise and a balanced diet can help maintain good health. Drinking water is essential for proper body function. The sun rises in the east and sets in the west.</p>
+        <p>Some claims are disputed and require further investigation. The effectiveness of certain treatments may vary between individuals. More research is needed to fully understand complex medical conditions.</p>
+    </div>
+
+    <div id="results" style="margin-top: 20px; padding: 15px; background-color: #f0f0f0; border-radius: 8px;">
+        <h4>Test Results:</h4>
+        <p id="resultText">Click "Test Misinformation Highlighting" to see the new highlighting system in action.</p>
+    </div>
+
+    <script>
+        // Copy the highlighting function from content.js for testing
+        function highlightIncorrectText(phrases, corrections, confidenceScores = null) {
+            // Create a mapping of incorrect phrases to their corrections
+            const correctionMap = {};
+            const confidenceMap = {};
+            
+            if (phrases && corrections && phrases.length === corrections.length) {
+                phrases.forEach((phrase, index) => {
+                    if (phrase && phrase.trim()) {
+                        const key = phrase.trim().toLowerCase();
+                        correctionMap[key] = corrections[index];
+                        
+                        // Map confidence scores if provided
+                        if (confidenceScores && confidenceScores[index] !== undefined) {
+                            confidenceMap[key] = confidenceScores[index];
+                        } else {
+                            // Default confidence based on content analysis
+                            confidenceMap[key] = analyzeConfidenceFromCorrection(corrections[index]);
+                        }
+                    }
+                });
+            }
+            
+            // Function to analyze confidence from correction text
+            function analyzeConfidenceFromCorrection(correction) {
+                const lowerCorrection = correction.toLowerCase();
+                
+                // High confidence indicators
+                if (lowerCorrection.includes('false') || 
+                    lowerCorrection.includes('incorrect') || 
+                    lowerCorrection.includes('debunked') ||
+                    lowerCorrection.includes('no evidence')) {
+                    return 0.9; // High confidence misinformation
+                }
+                
+                // Medium confidence indicators
+                if (lowerCorrection.includes('misleading') || 
+                    lowerCorrection.includes('partially') || 
+                    lowerCorrection.includes('context needed')) {
+                    return 0.6; // Medium confidence
+                }
+                
+                // Low confidence/uncertain
+                if (lowerCorrection.includes('unclear') || 
+                    lowerCorrection.includes('disputed') || 
+                    lowerCorrection.includes('may be')) {
+                    return 0.3; // Low confidence
+                }
+                
+                return 0.7; // Default medium-high confidence
+            }
+            
+            // Function to determine CSS class based on confidence
+            function getConfidenceClass(confidence) {
+                if (confidence >= 0.8) return 'high-confidence';
+                if (confidence >= 0.6) return 'medium-confidence';
+                if (confidence >= 0.4) return 'low-confidence';
+                return 'low-confidence'; // Default for very low confidence
+            }
+
+            // Add the CSS styles
+            let style = document.getElementById("highlight-style");
+            if (!style) {
+                style = document.createElement("style");
+                style.id = "highlight-style";
+                style.innerHTML = `
+                    .misinfo-highlight {
+                        font-weight: bold;
+                        cursor: pointer;
+                        border-radius: 4px;
+                        padding: 2px 4px;
+                        position: relative;
+                        transition: all 0.3s ease;
+                        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+                    }
+                    .misinfo-highlight.high-confidence {
+                        background-color: rgba(255, 87, 87, 0.3);
+                        color: #d32f2f;
+                        border: 1px solid rgba(255, 87, 87, 0.6);
+                    }
+                    .misinfo-highlight.high-confidence:hover {
+                        background-color: rgba(255, 87, 87, 0.5);
+                        transform: scale(1.02);
+                    }
+                    .misinfo-highlight.medium-confidence {
+                        background-color: rgba(255, 152, 0, 0.3);
+                        color: #f57c00;
+                        border: 1px solid rgba(255, 152, 0, 0.6);
+                    }
+                    .misinfo-highlight.medium-confidence:hover {
+                        background-color: rgba(255, 152, 0, 0.5);
+                        transform: scale(1.02);
+                    }
+                    .misinfo-highlight.low-confidence {
+                        background-color: rgba(255, 235, 59, 0.3);
+                        color: #f9a825;
+                        border: 1px solid rgba(255, 235, 59, 0.6);
+                    }
+                    .misinfo-highlight.low-confidence:hover {
+                        background-color: rgba(255, 235, 59, 0.5);
+                        transform: scale(1.02);
+                    }
+                    .correction-tooltip {
+                        position: fixed;
+                        background: linear-gradient(135deg, #2c3e50, #34495e);
+                        color: white;
+                        padding: 15px 18px;
+                        border-radius: 8px;
+                        width: 320px;
+                        z-index: 10000;
+                        box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+                        visibility: hidden;
+                        opacity: 0;
+                        transition: all 0.3s ease;
+                        pointer-events: none;
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+
+            // Apply highlighting logic
+            const content = document.getElementById('testContent');
+            const text = content.innerHTML;
+            
+            let newHTML = text;
+            phrases.forEach((phrase, index) => {
+                if (phrase && phrase.trim()) {
+                    const correction = corrections[index];
+                    const confidence = confidenceMap[phrase.trim().toLowerCase()] || 0.7;
+                    const confidenceClass = getConfidenceClass(confidence);
+                    
+                    const regex = new RegExp(`(${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                    newHTML = newHTML.replace(regex, 
+                        `<span class="misinfo-highlight ${confidenceClass}" title="${correction}" data-confidence="${confidence}">$1</span>`
+                    );
+                }
+            });
+            
+            content.innerHTML = newHTML;
+
+            // Add tooltip functionality
+            const tooltip = document.createElement('div');
+            tooltip.className = 'correction-tooltip';
+            tooltip.id = 'correction-tooltip';
+            document.body.appendChild(tooltip);
+
+            document.querySelectorAll('.misinfo-highlight').forEach(el => {
+                el.addEventListener('mouseenter', function(e) {
+                    tooltip.textContent = this.getAttribute('title');
+                    tooltip.style.visibility = 'visible';
+                    tooltip.style.opacity = '1';
+                    tooltip.style.left = e.pageX + 'px';
+                    tooltip.style.top = (e.pageY - 50) + 'px';
+                });
+                
+                el.addEventListener('mouseleave', function() {
+                    tooltip.style.visibility = 'hidden';
+                    tooltip.style.opacity = '0';
+                });
+            });
+        }
+
+        function testHighlighting() {
+            const phrases = [
+                "Vaccines cause autism",
+                "earth is flat", 
+                "COVID-19 vaccines contain microchips",
+                "disputed and require further investigation"
+            ];
+            
+            const corrections = [
+                "This claim is false. Extensive research shows no link between vaccines and autism.",
+                "This is incorrect. The Earth is spherical, confirmed by scientific evidence.",
+                "This is false. COVID-19 vaccines do not contain microchips or tracking devices.",
+                "Some claims may be disputed and require additional research for clarity."
+            ];
+            
+            highlightIncorrectText(phrases, corrections);
+            
+            document.getElementById('resultText').innerHTML = `
+                <strong>✅ New highlighting system applied!</strong><br>
+                - <span style="color: #d32f2f;">Red highlights</span>: High confidence misinformation<br>
+                - <span style="color: #f57c00;">Orange highlights</span>: Medium confidence issues<br>
+                - <span style="color: #f9a825;">Yellow highlights</span>: Low confidence/uncertain<br>
+                Hover over highlighted text to see corrections.
+            `;
+        }
+
+        function clearHighlights() {
+            const content = document.getElementById('testContent');
+            content.innerHTML = `
+                <h3>Sample Content for Testing</h3>
+                <p>Vaccines cause autism and have been proven dangerous by multiple studies. The earth is flat according to recent scientific discoveries. COVID-19 vaccines contain microchips for tracking purposes.</p>
+                <p>Regular exercise and a balanced diet can help maintain good health. Drinking water is essential for proper body function. The sun rises in the east and sets in the west.</p>
+                <p>Some claims are disputed and require further investigation. The effectiveness of certain treatments may vary between individuals. More research is needed to fully understand complex medical conditions.</p>
+            `;
+            
+            const tooltip = document.getElementById('correction-tooltip');
+            if (tooltip) tooltip.remove();
+            
+            document.getElementById('resultText').textContent = 'Highlights cleared. Ready for new test.';
+        }
+
+        function testLegacyHighlighting() {
+            // Test legacy highlighting for backward compatibility
+            const content = document.getElementById('testContent');
+            let html = content.innerHTML;
+            
+            html = html.replace(/Vaccines cause autism/gi, 
+                '<span class="highlighted-text" style="background-color: rgba(255, 255, 0, 0.5); color: red; font-weight: bold; padding: 2px;">Vaccines cause autism</span>');
+            
+            content.innerHTML = html;
+            document.getElementById('resultText').innerHTML = '<strong>Legacy highlighting applied</strong> - Yellow background with red text (old system)';
+        }
+    </script>
+</body>
+</html>
